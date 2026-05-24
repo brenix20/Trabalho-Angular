@@ -1,0 +1,93 @@
+<div class="header-section mb-4">
+  <h1 class="mb-3">🪙 Monitor de Carteira de Criptomoedas</h1>
+  
+  <!-- Estado de carregamento -->
+  <div *ngIf="isLoading" class="loading">
+    <div class="spinner"></div>
+    <p>Carregando dados da carteira...</p>
+  </div>
+
+  <!-- Mensagem de erro -->
+  <div *ngIf="error" class="error">
+    <strong>⚠️ Erro:</strong> {{ error }}
+  </div>
+
+  <!-- Resumo da carteira -->
+  <div *ngIf="!isLoading && !error" class="row mb-4">
+    <div class="col-md-3 mb-3">
+      <div class="summary-card">
+        <div class="summary-label">Número de Criptos</div>
+        <div class="summary-value">{{ summary.numeroCryptos }}</div>
+      </div>
+    </div>
+    <div class="col-md-3 mb-3">
+      <div class="summary-card">
+        <div class="summary-label">Investimento Total</div>
+        <div class="summary-value">{{ formatCurrency(summary.totalAquisicao) }}</div>
+      </div>
+    </div>
+    <div class="col-md-3 mb-3">
+      <div class="summary-card">
+        <div class="summary-label">Valor Atual</div>
+        <div class="summary-value">{{ formatCurrency(summary.valorAtualTotal) }}</div>
+      </div>
+    </div>
+    <div class="col-md-3 mb-3">
+      <div class="summary-card" [ngClass]="'card-' + (summary.variacaoTotal > 0 ? 'positive' : (summary.variacaoTotal < 0 ? 'negative' : 'neutral'))">
+        <div class="summary-label">Lucro/Prejuízo</div>
+        <div class="summary-value" [ngClass]="getVariacaoClass(summary.variacaoTotal)">
+          {{ formatPercentage(summary.variacaoTotal) }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabela de criptomoedas -->
+<div *ngIf="!isLoading && !error" class="table-section">
+  <div class="table-wrapper">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>Símbolo</th>
+          <th>Criptomoeda</th>
+          <th>Data da Compra</th>
+          <th>QT</th>
+          <th>PU (€)</th>
+          <th>Total (€)</th>
+          <th>Cotação do Dia (€)</th>
+          <th>Valor Atual (€)</th>
+          <th>Variação (%)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let crypto of cryptosWithCalculations">
+          <td><strong>{{ crypto.symbol }}</strong></td>
+          <td>{{ crypto.nome }}</td>
+          <td>{{ crypto.dataCompra }}</td>
+          <td>{{ crypto.quantidade }}</td>
+          <td>{{ formatCurrency(crypto.precoCompra) }}</td>
+          <td>{{ formatCurrency(crypto.total) }}</td>
+          <td>{{ formatCurrency(crypto.cotacaoAtual) }}</td>
+          <td>{{ formatCurrency(crypto.valor) }}</td>
+          <td [ngClass]="getVariacaoClass(crypto.variacao)">
+            {{ formatPercentage(crypto.variacao) }}
+          </td>
+        </tr>
+        <!-- Linha de totais -->
+        <tr class="total-row">
+          <td colspan="5"><strong>TOTAL</strong></td>
+          <td><strong>{{ formatCurrency(summary.totalAquisicao) }}</strong></td>
+          <td></td>
+          <td><strong>{{ formatCurrency(summary.valorAtualTotal) }}</strong></td>
+          <td><strong [ngClass]="getVariacaoClass(summary.variacaoTotal)">{{ formatPercentage(summary.variacaoTotal) }}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Rodapé com última atualização -->
+  <div *ngIf="lastUpdate" class="mt-3 text-muted text-end small">
+    ⏰ Última atualização: {{ lastUpdate | date:'HH:mm:ss' }}
+  </div>
+</div>

@@ -1,0 +1,28 @@
+# Dependências
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Build
+dist/
+out-tsc/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Angular
+.angular/
+
+# Testes
+coverage/
+
+# Ambiente
+.env
+.env.local
+.env.*.local

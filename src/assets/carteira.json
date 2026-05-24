@@ -1,0 +1,37 @@
+[
+  {
+    "ticker": "MSFT",
+    "empresa": "Microsoft",
+    "dataCompra": "2026-03-01",
+    "quantidade": 20,
+    "precoCompra": 320
+  },
+  {
+    "ticker": "TSLA",
+    "empresa": "Tesla",
+    "dataCompra": "2026-03-20",
+    "quantidade": 50,
+    "precoCompra": 220
+  },
+  {
+    "ticker": "AAPL",
+    "empresa": "Apple",
+    "dataCompra": "2026-02-15",
+    "quantidade": 30,
+    "precoCompra": 180
+  },
+  {
+    "ticker": "GOOGL",
+    "empresa": "Alphabet (Google)",
+    "dataCompra": "2026-04-10",
+    "quantidade": 10,
+    "precoCompra": 130
+  },
+  {
+    "ticker": "AMZN",
+    "empresa": "Amazon",
+    "dataCompra": "2026-04-25",
+    "quantidade": 15,
+    "precoCompra": 165
+  }
+]
