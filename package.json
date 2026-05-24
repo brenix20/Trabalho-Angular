@@ -7,6 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
+    ,
+    "proxy": "node server/proxy.js"
   },
   "private": true,
   "dependencies": {

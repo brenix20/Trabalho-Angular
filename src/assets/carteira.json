@@ -22,7 +22,7 @@
   },
   {
     "ticker": "GOOGL",
-    "empresa": "Alphabet (Google)",
+    "empresa": "Alphabet",
     "dataCompra": "2026-04-10",
     "quantidade": 10,
     "precoCompra": 130
@@ -33,5 +33,12 @@
     "dataCompra": "2026-04-25",
     "quantidade": 15,
     "precoCompra": 165
+  },
+  {
+    "ticker": "NVDA",
+    "empresa": "NVIDIA",
+    "dataCompra": "2026-04-30",
+    "quantidade": 8,
+    "precoCompra": 900
   }
 ]

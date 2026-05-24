@@ -1,37 +1,23 @@
 [
   {
-    "symbol": "BINANCE:BTCUSDT",
-    "nome": "Bitcoin",
-    "dataCompra": "10/01/2026",
+    "ticker": "BTC",
+    "empresa": "Bitcoin",
+    "dataCompra": "2026-01-15",
     "quantidade": 0.5,
-    "precoCompra": 38500
+    "precoCompra": 60000
   },
   {
-    "symbol": "BINANCE:ETHUSDT",
-    "nome": "Ethereum",
-    "dataCompra": "15/02/2026",
+    "ticker": "ETH",
+    "empresa": "Ethereum",
+    "dataCompra": "2026-02-01",
     "quantidade": 5,
-    "precoCompra": 2200
+    "precoCompra": 3000
   },
   {
-    "symbol": "BINANCE:BNBUSDT",
-    "nome": "Binance Coin",
-    "dataCompra": "20/03/2026",
+    "ticker": "BNB",
+    "empresa": "Binance Coin",
+    "dataCompra": "2026-02-10",
     "quantidade": 10,
-    "precoCompra": 380
-  },
-  {
-    "symbol": "BINANCE:XRPUSDT",
-    "nome": "Ripple",
-    "dataCompra": "05/04/2026",
-    "quantidade": 200,
-    "precoCompra": 2.10
-  },
-  {
-    "symbol": "BINANCE:ADAUSDT",
-    "nome": "Cardano",
-    "dataCompra": "12/04/2026",
-    "quantidade": 100,
-    "precoCompra": 0.85
+    "precoCompra": 500
   }
 ]

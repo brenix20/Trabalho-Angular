@@ -1,128 +1,86 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, interval, BehaviorSubject } from 'rxjs';
-import { map, catchError, switchMap, distinctUntilChanged } from 'rxjs/operators';
+import { Observable, forkJoin, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 
-/**
- * Serviço para obter dados de cotações de ações
- * 
- * Utiliza a API Finnhub para obter cotações em tempo real
- */
-@Injectable({
-  providedIn: 'root'
-})
+interface FinnhubQuote {
+  c: number;
+  h: number;
+  l: number;
+  o: number;
+  pc: number;
+  t: number;
+}
+
+@Injectable({ providedIn: 'root' })
 export class StockService {
-  // Chave de API Finnhub
   private readonly API_KEY = 'd89dfuhr01qla01n4idgd89dfuhr01qla01n4ie0';
-  
-  // URL base para a API Finnhub
   private readonly API_URL = 'https://finnhub.io/api/v1/quote';
-  
-  // Intervalo de atualização em ms (30 segundos)
-  private readonly UPDATE_INTERVAL = 30000;
-  
-  // Subject para controlar atualização periódica
-  private updateTrigger$ = new BehaviorSubject<void>(undefined);
-  
-  // Cache dos preços
-  private priceCache: { [key: string]: number } = {};
 
-  constructor(private http: HttpClient) { }
+  private readonly fallbackPrices: Record<string, number> = {
+    MSFT: 330,
+    TSLA: 224,
+    AAPL: 186,
+    GOOGL: 138,
+    AMZN: 171,
+    NVDA: 910
+  };
 
-  /**
-   * Obtém a cotação atual de uma ação da API Finnhub
-   * 
-   * @param ticker - O símbolo da ação (ex: MSFT, TSLA)
-   * @returns Observable com o valor da cotação
-   */
+  private priceCache: Record<string, number> = {};
+
+  constructor(private http: HttpClient) {}
+
   getStockPrice(ticker: string): Observable<number> {
-    // Tenta obter do cache primeiro
-    if (this.priceCache[ticker]) {
-      return of(this.priceCache[ticker]);
+    const symbol = ticker.trim().toUpperCase();
+
+    if (this.priceCache[symbol]) {
+      return of(this.priceCache[symbol]);
     }
 
-    // Faz a chamada à API Finnhub
-    const params = {
-      symbol: ticker,
-      token: this.API_KEY
-    };
+    return this.http.get<FinnhubQuote>(this.API_URL, {
+      params: { symbol, token: this.API_KEY }
+    }).pipe(
+      map((response) => {
+        const price = Number(response?.c);
 
-    return this.http.get<any>(this.API_URL, { params }).pipe(
-      map(response => {
-        // Finnhub retorna { c: current price, h: high, l: low, o: open, pc: previousClose, t: timestamp }
-        if (response && response.c !== undefined && response.c !== null) {
-          const price = parseFloat(response.c);
-          // Guarda no cache
-          this.priceCache[ticker] = price;
-          return price;
+        if (!price || price <= 0) {
+          return this.getFallbackPrice(symbol);
         }
-        throw new Error(`Não foi possível obter a cotação para ${ticker}`);
+
+        this.priceCache[symbol] = price;
+        return price;
       }),
-      catchError((error) => {
-        console.error(`Erro ao obter cotação de ${ticker}:`, error);
-        // Se a API falhar, tenta retornar do cache
-        if (this.priceCache[ticker]) {
-          return of(this.priceCache[ticker]);
-        }
-        throw error;
-      })
+      catchError(() => of(this.getFallbackPrice(symbol)))
     );
   }
 
-  /**
-   * Obtém as cotações para múltiplas ações em paralelo
-   * 
-   * @param tickers - Array de símbolos de ações
-   * @returns Observable que retorna um objeto com ticker -> preço
-   */
-  getMultipleStockPrices(tickers: string[]): Observable<{ [key: string]: number }> {
-    // Cria um observable para cada ticker
-    const priceObservables = tickers.map(ticker =>
-      this.getStockPrice(ticker).pipe(
-        map(price => ({ [ticker]: price })),
-        catchError(() => of({ [ticker]: 0 })) // Retorna 0 se falhar
-      )
+  getMultipleStockPrices(tickers: string[]): Observable<Record<string, number>> {
+    const uniqueTickers = [...new Set(tickers.map((ticker) => ticker.trim().toUpperCase()))];
+
+    if (!uniqueTickers.length) {
+      return of({});
+    }
+
+    const requests = uniqueTickers.map((ticker) =>
+      this.getStockPrice(ticker).pipe(map((price) => ({ ticker, price })))
     );
 
-    // Combina todos os observables
-    return new Observable(observer => {
-      const results: { [key: string]: number } = {};
-      let completed = 0;
-
-      if (priceObservables.length === 0) {
-        observer.next(results);
-        observer.complete();
-        return;
-      }
-
-      priceObservables.forEach(obs => {
-        obs.subscribe({
-          next: (value) => {
-            Object.assign(results, value);
-            completed++;
-            if (completed === priceObservables.length) {
-              observer.next(results);
-              observer.complete();
-            }
-          },
-          error: (err) => observer.error(err)
-        });
-      });
-    });
+    return forkJoin(requests).pipe(
+      map((items) => items.reduce((acc, item) => ({ ...acc, [item.ticker]: item.price }), {} as Record<string, number>))
+    );
   }
 
-  /**
-   * Limpa o cache de preços para forçar nova busca na API
-   */
   clearCache(): void {
     this.priceCache = {};
-    console.log('Cache de preços de ações limpo');
   }
 
-  /**
-   * Obtém o cache atual (para debug)
-   */
-  getCache(): { [key: string]: number } {
-    return { ...this.priceCache };
+  private getFallbackPrice(ticker: string): number {
+    const fallback = this.fallbackPrices[ticker] || 0;
+
+    if (fallback > 0) {
+      this.priceCache[ticker] = fallback;
+    }
+
+    return fallback;
   }
 }

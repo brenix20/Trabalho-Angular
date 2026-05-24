@@ -1,126 +1,124 @@
-<div class="container-fluid p-4 app-wrapper">
-  <!-- Navegação por abas -->
-  <div class="nav-tabs-wrapper mb-4">
-    <button 
-      class="nav-tab" 
-      [class.active]="currentPage === 'stocks'"
-      (click)="switchPage('stocks')">
-      <span class="nav-tab-icon">📊</span>
-      <span class="nav-tab-label" [class.is-visible]="currentPage === 'stocks'">Ações</span>
-    </button>
-    <button 
-      class="nav-tab" 
-      [class.active]="currentPage === 'crypto'"
-      (click)="switchPage('crypto')">
-      <span class="nav-tab-icon">🪙</span>
-      <span class="nav-tab-label" [class.is-visible]="currentPage === 'crypto'">Criptomoedas</span>
-    </button>
-  </div>
-
-  <!-- Página de Ações -->
-  <div *ngIf="currentPage === 'stocks'" class="page-content page-slide-in">
-    <div class="header-section mb-4">
-      <h1 class="mb-3">📊 Monitor de Carteira de Ações</h1>
-      
-      <!-- Estado de carregamento -->
-      <div *ngIf="isLoading" class="loading">
-        <div class="spinner"></div>
-        <p>Carregando dados da carteira...</p>
-      </div>
-
-      <!-- Mensagem de erro -->
-      <div *ngIf="error" class="error">
-        <strong>⚠️ Erro:</strong> {{ error }}
-      </div>
-
-      <!-- Resumo da carteira -->
-      <div *ngIf="!isLoading && !error" class="row mb-4">
-        <div class="col-md-3 mb-3">
-          <div class="summary-card">
-            <div class="summary-label">Número de Ações</div>
-            <div class="summary-value">{{ summary.numeroAcoes }}</div>
-          </div>
-        </div>
-        <div class="col-md-3 mb-3">
-          <div class="summary-card">
-            <div class="summary-label">Investimento Total</div>
-            <div class="summary-value">{{ formatCurrency(summary.totalAquisicao) }}</div>
-          </div>
-        </div>
-        <div class="col-md-3 mb-3">
-          <div class="summary-card">
-            <div class="summary-label">Valor Atual</div>
-            <div class="summary-value">{{ formatCurrency(summary.valorAtualTotal) }}</div>
-          </div>
-        </div>
-        <div class="col-md-3 mb-3">
-          <div class="summary-card" [ngClass]="'card-' + (summary.variacaoTotal > 0 ? 'positive' : (summary.variacaoTotal < 0 ? 'negative' : 'neutral'))">
-            <div class="summary-label">Lucro/Prejuízo</div>
-            <div class="summary-value" [ngClass]="getVariacaoClass(summary.variacaoTotal)">
-              {{ formatPercentage(summary.variacaoTotal) }}
-            </div>
-          </div>
-        </div>
-      </div>
+<div class="app-shell">
+  <header class="topbar">
+    <div>
+      <h1>Monitor de Carteira</h1>
+      <p class="subtitle">Resumo de investimento, cotações atuais e variação da carteira.</p>
     </div>
 
-    <!-- Tabela de ações -->
-    <div *ngIf="!isLoading && !error" class="table-section">
-      <div class="table-wrapper">
-        <table class="table table-bordered table-hover">
+    <nav class="nav-segment" aria-label="Navegação principal">
+      <button type="button" [class.active]="currentPage === 'stocks'" (click)="switchPage('stocks')">📊 Ações</button>
+      <button type="button" [class.active]="currentPage === 'crypto'" (click)="switchPage('crypto')">🪙 Criptomoedas</button>
+    </nav>
+  </header>
+
+  <main *ngIf="currentPage === 'stocks'" class="page-fade">
+    <section class="hero-card">
+      <div>
+        <p class="eyebrow">Carteira de Ações</p>
+        <h2>Ações</h2>
+        <p>Dados carregados a partir de JSON e cotações obtidas por serviço REST.</p>
+      </div>
+      <button type="button" class="refresh-button" (click)="refreshNow()" [disabled]="isLoading">
+        Atualizar cotações
+      </button>
+    </section>
+
+    <section *ngIf="isLoading" class="state-card">
+      <div class="spinner"></div>
+      <p>A carregar dados da carteira...</p>
+    </section>
+
+    <section *ngIf="error && !isLoading" class="alert-card">
+      {{ error }}
+    </section>
+
+    <section *ngIf="!isLoading" class="summary-grid">
+      <article class="metric-card">
+        <span>N.º de ações</span>
+        <strong>{{ summary.numeroAcoes }}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Investimento</span>
+        <strong>{{ formatCurrency(summary.totalInvestido) }}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Valor atual</span>
+        <strong>{{ formatCurrency(summary.valorAtual) }}</strong>
+      </article>
+      <article class="metric-card" [ngClass]="getVariacaoClass(summary.variacaoPercentual)">
+        <span>Lucro / Prejuízo</span>
+        <strong>{{ formatCurrency(summary.lucroPrejuizo) }}</strong>
+        <small>{{ formatPercentage(summary.variacaoPercentual) }}</small>
+      </article>
+    </section>
+
+    <section *ngIf="!isLoading" class="insights-grid">
+      <article class="insight-card">
+        <span>Melhor desempenho</span>
+        <strong>{{ bestStock?.ticker || '-' }}</strong>
+        <small *ngIf="bestStock">{{ bestStock.empresa }} · {{ formatPercentage(bestStock.variacaoPercentual) }}</small>
+      </article>
+      <article class="insight-card">
+        <span>Estado da carteira</span>
+        <strong [ngClass]="getVariacaoClass(summary.variacaoPercentual)">
+          {{ summary.variacaoPercentual > 0 ? 'Positiva' : summary.variacaoPercentual < 0 ? 'Negativa' : 'Neutra' }}
+        </strong>
+        <small>Verde = lucro, vermelho = perda, preto = sem variação.</small>
+      </article>
+    </section>
+
+    <section *ngIf="!isLoading" class="table-card">
+      <div class="table-header">
+        <div>
+          <h3>Resumo da carteira</h3>
+          <p>Valores calculados linha a linha e total final.</p>
+        </div>
+        <span *ngIf="lastUpdate">Última atualização: {{ lastUpdate | date:'HH:mm:ss' }}</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="portfolio-table">
           <thead>
             <tr>
               <th>Ticker</th>
               <th>Empresa</th>
               <th>Data da Compra</th>
               <th>QT</th>
-              <th>PU (€)</th>
-              <th>Total (€)</th>
-              <th>Cotação do Dia (€)</th>
-              <th>Valor Atual (€)</th>
-              <th>Variação (%)</th>
+              <th>PU</th>
+              <th>Total</th>
+              <th>Cotação do dia</th>
+              <th>Valor</th>
+              <th>Variação</th>
             </tr>
           </thead>
           <tbody>
-            <!-- Linhas das ações -->
             <tr *ngFor="let stock of stocksWithCalculations">
               <td><strong>{{ stock.ticker }}</strong></td>
               <td>{{ stock.empresa }}</td>
               <td>{{ formatDate(stock.dataCompra) }}</td>
               <td>{{ stock.quantidade }}</td>
               <td>{{ formatCurrency(stock.precoCompra) }}</td>
-              <td>{{ formatCurrency(stock.total) }}</td>
+              <td class="calculated">{{ formatCurrency(stock.totalCompra) }}</td>
               <td>{{ formatCurrency(stock.cotacaoAtual) }}</td>
-              <td>{{ formatCurrency(stock.valor) }}</td>
-              <td [ngClass]="getVariacaoClass(stock.variacao)">
-                {{ formatPercentage(stock.variacao) }}
-              </td>
-            </tr>
-
-            <!-- Linha de totais -->
-            <tr class="total-row">
-              <td colspan="5"><strong>TOTAL</strong></td>
-              <td><strong>{{ formatCurrency(summary.totalAquisicao) }}</strong></td>
-              <td></td>
-              <td><strong>{{ formatCurrency(summary.valorAtualTotal) }}</strong></td>
-              <td [ngClass]="getVariacaoClass(summary.variacaoTotal)">
-                <strong>{{ formatPercentage(summary.variacaoTotal) }}</strong>
-              </td>
+              <td class="calculated">{{ formatCurrency(stock.valorAtual) }}</td>
+              <td><span class="variation-pill" [ngClass]="getVariacaoClass(stock.variacaoPercentual)">{{ formatPercentage(stock.variacaoPercentual) }}</span></td>
             </tr>
           </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5">TOTAL</td>
+              <td>{{ formatCurrency(summary.totalInvestido) }}</td>
+              <td></td>
+              <td>{{ formatCurrency(summary.valorAtual) }}</td>
+              <td><span class="variation-pill" [ngClass]="getVariacaoClass(summary.variacaoPercentual)">{{ formatPercentage(summary.variacaoPercentual) }}</span></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
+    </section>
+  </main>
 
-      <!-- Rodapé com última atualização -->
-      <div *ngIf="lastUpdate" class="mt-3 text-muted text-end small">
-        ⏰ Última atualização: {{ lastUpdate | date:'HH:mm:ss' }}
-      </div>
-    </div>
-  </div>
-
-  <!-- Página de Criptomoedas -->
-  <div *ngIf="currentPage === 'crypto'" class="page-content page-slide-in">
+  <main *ngIf="currentPage === 'crypto'" class="page-fade">
     <app-crypto></app-crypto>
-  </div>
+  </main>
 </div>
-

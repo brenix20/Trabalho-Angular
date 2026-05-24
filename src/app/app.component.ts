@@ -1,29 +1,28 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { interval, Subscription } from 'rxjs';
 import { StockService } from './services/stock.service';
-import { CryptoComponent } from './components/crypto/crypto.component';
 import { Stock, StockRow, PortfolioSummary } from './models/stock';
+import { CryptoComponent } from './components/crypto/crypto.component';
+import { ChartComponent } from './components/chart/chart.component';
 
 /**
- * Componente principal da aplicação de monitorização de carteiras
+ * Componente principal da aplicação de monitorização de carteira de ações
  * 
- * Esta aplicação permite monitorar:
- * 1. Carteira de ações
- * 2. Carteira de criptomoedas
+ * Este componente:
+ * 1. Carrega os dados da carteira a partir do ficheiro JSON
+ * 2. Obtém as cotações atuais através do serviço StockService
+ * 3. Calcula todos os valores necessários (totais, variações, etc.)
+ * 4. Apresenta os dados numa tabela formatada
  */
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, CryptoComponent],
+  imports: [CommonModule, CryptoComponent, ChartComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
-export class AppComponent implements OnInit, OnDestroy {
-  // Página atual (stocks ou crypto)
-  currentPage: 'stocks' | 'crypto' = 'stocks';
-
+export class AppComponent implements OnInit {
   // Dados da carteira original (carregados do JSON)
   stocks: Stock[] = [];
   
@@ -32,22 +31,21 @@ export class AppComponent implements OnInit, OnDestroy {
   
   // Resumo da carteira (totais)
   summary: PortfolioSummary = {
-    totalAquisicao: 0,
-    valorAtualTotal: 0,
-    variacaoTotal: 0,
+    totalInvestido: 0,
+    valorAtual: 0,
+    lucroPrejuizo: 0,
+    variacaoPercentual: 0,
     numeroAcoes: 0
   };
 
   // Estados da aplicação
   isLoading = true;
   error: string | null = null;
+  currentPage: 'stocks' | 'crypto' = 'stocks';
+  bestStock: StockRow | null = null;
+  totalProfit = 0;
   lastUpdate: Date | null = null;
-
-  // Subscrição para atualização periódica
-  private updateSubscription: Subscription | null = null;
-
-  // Intervalo de atualização em ms (30 segundos)
-  private readonly UPDATE_INTERVAL = 30000;
+  visibleCharts: Record<string, boolean> = {};
 
   constructor(
     private http: HttpClient,
@@ -56,25 +54,22 @@ export class AppComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadPortfolio();
-    
-    // Inicia atualização periódica a cada 30 segundos
-    this.updateSubscription = interval(this.UPDATE_INTERVAL).subscribe(() => {
-      this.refreshPrices();
-    });
-  }
-
-  ngOnDestroy(): void {
-    // Limpa a subscrição ao destruir o componente
-    if (this.updateSubscription) {
-      this.updateSubscription.unsubscribe();
-    }
   }
 
   /**
-   * Alterna entre página de ações e criptomoedas
+   * Muda a página visível (stocks ou crypto)
+   * 
+   * @param page - Página a exibir
    */
   switchPage(page: 'stocks' | 'crypto'): void {
     this.currentPage = page;
+  }
+
+  /**
+   * Atualiza as cotações manualmente
+   */
+  refreshNow(): void {
+    this.loadPortfolio();
   }
 
   /**
@@ -83,9 +78,6 @@ export class AppComponent implements OnInit, OnDestroy {
   private loadPortfolio(): void {
     this.isLoading = true;
     this.error = null;
-
-    // Limpar cache para garantir dados frescos
-    this.stockService.clearCache();
 
     // 1. Carregar dados do JSON
     this.http.get<Stock[]>('assets/carteira.json').subscribe({
@@ -99,7 +91,6 @@ export class AppComponent implements OnInit, OnDestroy {
             // 3. Processar dados com cálculos
             this.processPortfolioData(data, prices);
             this.isLoading = false;
-            this.lastUpdate = new Date();
           },
           error: (err) => {
             this.error = 'Erro ao obter cotações: ' + err.message;
@@ -117,27 +108,6 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Atualiza os preços das ações (chamado periodicamente)
-   */
-  private refreshPrices(): void {
-    if (this.stocks.length === 0) {
-      return;
-    }
-
-    const tickers = this.stocks.map(stock => stock.ticker);
-    this.stockService.getMultipleStockPrices(tickers).subscribe({
-      next: (prices) => {
-        // Atualizar dados com os novos preços
-        this.processPortfolioData(this.stocks, prices);
-        this.lastUpdate = new Date();
-      },
-      error: (err) => {
-        console.error('Erro ao atualizar cotações:', err);
-      }
-    });
-  }
-
-  /**
    * Processa os dados da carteira e calcula todos os valores
    * 
    * @param stocks - Array de ações da carteira
@@ -149,17 +119,19 @@ export class AppComponent implements OnInit, OnDestroy {
       const cotacaoAtual = prices[stock.ticker] || stock.precoCompra;
       
       // Cálculos por ação
-      const total = stock.quantidade * stock.precoCompra;
-      const valor = stock.quantidade * cotacaoAtual;
-      const variacao = ((cotacaoAtual - stock.precoCompra) / stock.precoCompra) * 100;
+      const totalCompra = stock.quantidade * stock.precoCompra;
+      const valorAtual = stock.quantidade * cotacaoAtual;
+      const variacaoPercentual = ((cotacaoAtual - stock.precoCompra) / stock.precoCompra) * 100;
+      const lucroPrejuizo = valorAtual - totalCompra;
 
       return {
         ...stock,
         cotacaoAtual,
-        total,
-        valor,
-        variacao
-      };
+        totalCompra,
+        valorAtual,
+        variacaoPercentual,
+        lucroPrejuizo
+      } as StockRow;
     });
 
     // Calcular totais gerais
@@ -170,16 +142,26 @@ export class AppComponent implements OnInit, OnDestroy {
    * Calcula o resumo/totais da carteira
    */
   private calculateSummary(): void {
-    const totalAquisicao = this.stocksWithCalculations.reduce((sum, stock) => sum + stock.total, 0);
-    const valorAtualTotal = this.stocksWithCalculations.reduce((sum, stock) => sum + stock.valor, 0);
-    const variacaoTotal = totalAquisicao > 0 
-      ? ((valorAtualTotal - totalAquisicao) / totalAquisicao) * 100
+    const totalInvestido = this.stocksWithCalculations.reduce((sum, stock) => sum + stock.totalCompra, 0);
+    const valorAtual = this.stocksWithCalculations.reduce((sum, stock) => sum + stock.valorAtual, 0);
+    const lucroPrejuizo = valorAtual - totalInvestido;
+    const variacaoPercentual = totalInvestido > 0 
+      ? ((valorAtual - totalInvestido) / totalInvestido) * 100
       : 0;
 
+    this.totalProfit = lucroPrejuizo;
+    this.lastUpdate = new Date();
+    
+    // Determinar melhor desempenho
+    this.bestStock = this.stocksWithCalculations.reduce((best, stock) => 
+      (!best || stock.variacaoPercentual > best.variacaoPercentual) ? stock : best
+    , null as StockRow | null);
+
     this.summary = {
-      totalAquisicao,
-      valorAtualTotal,
-      variacaoTotal,
+      totalInvestido,
+      valorAtual,
+      lucroPrejuizo,
+      variacaoPercentual,
       numeroAcoes: this.stocksWithCalculations.length
     };
   }
@@ -193,11 +175,11 @@ export class AppComponent implements OnInit, OnDestroy {
    */
   getVariacaoClass(variacao: number): string {
     if (variacao > 0) {
-      return 'text-positive';
+      return 'positive';
     } else if (variacao < 0) {
-      return 'text-negative';
+      return 'negative';
     } else {
-      return 'text-neutral';
+      return 'neutral';
     }
   }
 
@@ -230,5 +212,9 @@ export class AppComponent implements OnInit, OnDestroy {
   formatDate(dateString: string): string {
     const [year, month, day] = dateString.split('-');
     return `${day}/${month}/${year}`;
+  }
+
+  toggleChart(ticker: string): void {
+    this.visibleCharts[ticker] = !this.visibleCharts[ticker];
   }
 }

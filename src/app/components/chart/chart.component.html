@@ -1,0 +1,55 @@
+<div class="chart-shell">
+  <div *ngIf="loading" class="spinner small"></div>
+  <div *ngIf="error" class="chart-error">{{ error }}</div>
+
+  <div *ngIf="!loading && !error && prices.length" class="chart-canvas">
+    <div class="chart-controls">
+      <label>Período: 
+        <select (change)="onDaysChange($any($event.target).value)" [value]="days">
+          <option value="7">7 dias</option>
+          <option value="30">30 dias</option>
+          <option value="60">60 dias</option>
+        </select>
+      </label>
+      <button class="btn-small" (click)="fetchHistory()">Atualizar</button>
+    </div>
+    <svg viewBox="0 0 900 340" preserveAspectRatio="xMinYMin meet" overflow="visible" class="sparkline-large"
+         (mousemove)="onMouseMove($event,900,340,80,20,20,60)"
+         (mouseleave)="onMouseLeave()">
+      <!-- y axis ticks -->
+      <g class="y-axis">
+        <text *ngFor="let t of getYAxisTicks(4); let i = index"
+              [attr.x]="80 - 8" [attr.y]="20 + (i * (260/4)) + 4"
+              text-anchor="end" class="y-label">{{ t | number:'1.2-2' }}</text>
+      </g>
+
+      <!-- sparkline path -->
+      <polyline [attr.points]="getPoints(900,340,80,20,20,60)" fill="none" stroke="var(--primary)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+
+      <!-- highlight current/latest point -->
+      <circle *ngIf="prices.length" [attr.cx]="getPoint(prices.length-1,900,340,80,20,20,60).x" [attr.cy]="getPoint(prices.length-1,900,340,80,20,20,60).y" r="5" class="current-point" />
+
+      <!-- peaks -->
+      <ng-container *ngIf="hoveredIndex !== null && peaks.includes(hoveredIndex)">
+        <circle [attr.cx]="getPoint(hoveredIndex,900,340,80,20,20,60).x" [attr.cy]="getPoint(hoveredIndex,900,340,80,20,20,60).y" r="6" class="peak-point" />
+        <text class="peak-label" [attr.x]="getPoint(hoveredIndex,900,340,80,20,20,60).x + 8" [attr.y]="getPoint(hoveredIndex,900,340,80,20,20,60).y - 8">{{ prices[hoveredIndex] | number:'1.2-2' }}</text>
+      </ng-container>
+
+      <!-- hover marker -->
+      <g *ngIf="hoveredIndex !== null">
+        <circle [attr.cx]="getPoint(hoveredIndex,900,340,80,20,20,60).x" [attr.cy]="getPoint(hoveredIndex,900,340,80,20,20,60).y" r="5" class="hover-point" />
+      </g>
+    </svg>
+
+    <div class="chart-side">
+      <div class="meta-item">Últ: <strong>{{ getLatest() | number:'1.2-2' }} €</strong></div>
+      <div class="meta-item">Min: {{ getMin() | number:'1.2-2' }} €</div>
+      <div class="meta-item">Max: {{ getMax() | number:'1.2-2' }} €</div>
+    </div>
+
+    <div *ngIf="hoveredIndex !== null" class="tooltip" [ngStyle]="{ left: (tooltipLeft + 'px'), top: (tooltipTop + 'px') }">
+      <div class="tooltip-row">{{ labels[hoveredIndex] || '-' }}</div>
+      <div class="tooltip-row"><strong>{{ prices[hoveredIndex] | number:'1.2-2' }} €</strong></div>
+    </div>
+  </div>
+</div>

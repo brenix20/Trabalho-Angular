@@ -1,0 +1,20 @@
+.chart-shell { padding: 8px 0; }
+.chart-canvas { position: relative; display:flex; gap:12px; align-items:flex-start }
+.chart-controls { position:absolute; right:200px; top:10px; display:flex; gap:8px; align-items:center }
+.btn-small { background:var(--primary); color:#fff; border:none; padding:6px 8px; border-radius:6px; font-size:12px }
+.sparkline-large { width: calc(100% - 200px); height: 340px; display:block; overflow:visible }
+.chart-side { width: 180px; font-size:14px; color:var(--muted); padding-top:8px }
+.meta-item { margin-bottom:8px }
+.y-label { fill:var(--muted); font-size:12px; }
+.chart-error { color: var(--negative); font-weight:700; }
+.spinner.small { width:24px; height:24px; border-width:3px; margin:8px 0; }
+.current-point { fill: var(--accent); stroke: #fff; stroke-width:1 }
+.hover-point { fill: var(--primary); stroke: #fff; stroke-width:1 }
+.peak-point { fill: gold; stroke: #fff; stroke-width:1 }
+.peak-label { font-size:12px; fill:#111; font-weight:700 }
+.tooltip {
+	position: absolute; /* positioned inside chart container */
+	background: rgba(17,17,17,0.95); color: #fff; padding:6px 8px; border-radius:6px; font-size:12px; box-shadow:0 6px 20px rgba(0,0,0,0.35);
+	pointer-events: none; z-index:9999; transform: translate(-50%, -100%);
+}
+.tooltip-row { line-height:1 }
